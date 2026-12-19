@@ -35,6 +35,7 @@ public:
     }
 
     data_type front() {
+        if (!head) throw std::runtime_error("front from empty list");
         return head->data;
     }
 
@@ -47,7 +48,7 @@ public:
     }
 
     void pop() {
-        if (!head) throw "pop from empty stack";
+        if (!head) throw std::runtime_error("pop from empty stack");
         Node* to_delete = head;
         head = head->next;
         delete to_delete;
@@ -84,9 +85,14 @@ class StackArray : public Stack<data_type> {
 
     void resize(int new_capacity) {
         data_type* new_array = new data_type[new_capacity];
-
-        for (int i = 0; i < size_; ++i) {
-            new_array[i] = data_array_[i];
+        try {
+            for (int i = 0; i < size_; ++i) {
+                new_array[i] = data_array_[i];
+            }
+        }
+        catch (...) {
+            delete[] new_array;
+            throw;
         }
 
         delete[] data_array_;
@@ -96,6 +102,7 @@ class StackArray : public Stack<data_type> {
 
 public:
     StackArray(int capacity = 10) {
+        if (capacity <= 0) capacity = 1;
         size_ = 0;
         capacity_ = capacity;
         data_array_ = new data_type[capacity_];
@@ -106,6 +113,7 @@ public:
     }
 
     data_type top() {
+        if (size_ == 0) throw std::runtime_error("top from empty stack");
         return data_array_[size_ - 1];
     }
 
@@ -123,7 +131,7 @@ public:
     }
 
     void pop() {
-        if (size_ == 0) throw "pop from empty stack";
+        if (size_ == 0) throw std::runtime_error("pop from empty stack");
         size_--;
     }
 };

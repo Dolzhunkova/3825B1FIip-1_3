@@ -2,150 +2,193 @@
 #include <string>
 
 void Postfix::infixToPostfix(std::string s) {
-    Stack<char>* st;
+    postfix_.clear();
+    infix_ = s;
+
+    Stack<char>* st = nullptr;
     if (type_ == stack_type::array) {
         st = new StackArray<char>;
-    } else if (type_ == stack_type::list) {
+    }
+    else if (type_ == stack_type::list) {
         st = new StackList<char>;
+    }
+    else {
+        throw std::runtime_error("Error: unexpected type of stack");
     }
 
     auto isKnown = [](const char& c) {
         return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.' ||
-                c == '+' || c == '-' || c == '*' || c == '/' || c == '(' || c == ')';
+                c == '+' || c == '-' || c == '*' || c == '/' || c == '(' || c == ')' || c == ' ' || c == '\t';
     };
 
     auto isOperand = [] (const char& c) {
         return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.';
     };
-
-    bool isUnary = true;
-    int braces = 0;
-    int lastOpenBraceIndex = 0;
-    bool isPrevOperation = false;
-    bool isPrevOpenBrace = false;
-    bool isPrevClosingBrace = false;
-    bool isPrevOperand = false;
-    for (int i = 0; i < s.length(); i++) {
-        char c = s[i];
-        if (!isKnown(c)) {
-            throw std::invalid_argument("unknown symbol at index " + std::to_string(i+1));
-        }
-
-        if (isOperand(c)) {
-            if (c == '.') {
-                throw std::invalid_argument("operand begins with dot at index " + std::to_string(i+1));
+    auto isLetter = [] (const char& c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+    };
+    auto isDigit = [] (const char& c) {
+        return c >= '0' && c <= '9';
+    };
+    
+    try {
+        bool isUnary = true;
+        int braces = 0;
+        int lastOpenBraceIndex = 0;
+        bool isPrevOperation = false;
+        bool isPrevOpenBrace = false;
+        bool isPrevClosingBrace = false;
+        bool isPrevOperand = false;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s[i];
+            if (!isKnown(c)) {
+                throw std::invalid_argument("unknown symbol at index " + std::to_string(i + 1));
             }
-            std::string operand;
-            int dotCount = 0;
-            while (isOperand(s[i]) && i < s.length()) {
-                if (s[i] == '.') {
-                    dotCount++;
-                    if (dotCount > 1) {
-                        throw std::invalid_argument("two dots in operand at index " + std::to_string(i+1));
-                    }
-                }
-                operand += s[i];
-                ++i;
-            }
-            --i;
-            if (operand.compare("sin") == 0) {
-                st->push('#');
-                isUnary = true;
-                isPrevOperation = true;
-                isPrevOperand = false;
-                isPrevOpenBrace = false;
-                isPrevClosingBrace = false;
-                if (i == s.length() - 1 || s[i+1] != '(') {
-                    throw std::invalid_argument("wrong sinus definition at index " + std::to_string(i+1));
-                }
+            if (c == ' ' || c == '\t') {
                 continue;
             }
-            if (isPrevClosingBrace) {
-                throw std::invalid_argument("operand after closing brace at index " + std::to_string(i+1));
+
+            if (isOperand(c)) {
+                if (c == '.') {
+                    throw std::invalid_argument("operand begins with dot at index " + std::to_string(i + 1));
+                }
+                std::string operand;
+                bool isNum = isDigit(c);
+                int dotCount = 0;
+                while (i < s.length() && isOperand(s[i])) {
+                    if (!isKnown(s[i])) {
+                        throw std::invalid_argument("unknown symbol at index " + std::to_string(i + 1));
+                    }
+                    if(c == ' ' || c == '\t') {
+                        ++i;
+                        break;
+                    }
+                    if (isNum) {
+                        if (s[i] == '.') {
+                            dotCount++;
+                            if (dotCount > 1) {
+                                throw std::invalid_argument("two dots in operand at index " + std::to_string(i + 1));
+                            }
+                        }
+                        else if (isLetter(s[i])) {
+                            throw std::invalid_argument("letter after digit in operand at index " + std::to_string(i + 1));
+                        }
+                    }
+                    else {
+                        if (s[i] == '.') {
+                            throw std::invalid_argument("dot in letter operand at index " + std::to_string(i + 1));
+                        }
+                    }
+                    operand += s[i];
+                    ++i;
+                }
+                --i;
+                if (i >= 0 && s[i] == '.') {
+                    throw std::invalid_argument("dot at the end of operand at index " + std::to_string(i + 1));
+                }
+                if (operand.compare("sin") == 0) {
+                    st->push('#');
+                    isUnary = true;
+                    isPrevOperation = true;
+                    isPrevOperand = false;
+                    isPrevOpenBrace = false;
+                    isPrevClosingBrace = false;
+                    if (i == s.length() - 1 || s[i + 1] != '(') {
+                        throw std::invalid_argument("wrong sinus definition at index " + std::to_string(i + 1));
+                    }
+                    continue;
+                }
+                if (isPrevClosingBrace) {
+                    throw std::invalid_argument("operand after closing brace at index " + std::to_string(i + 1));
+                }
+                isPrevOperand = true;
+                isPrevOpenBrace = false;
+                isPrevClosingBrace = false;
+                isPrevOperation = false;
+                postfix_.push_back(operand);
+                isUnary = false;
             }
-            isPrevOperand = true;
-            isPrevOpenBrace = false;
-            isPrevClosingBrace = false;
-            isPrevOperation = false;
-            postfix_.push_back(operand);
-            isUnary = false;
-        }
-        else if (c == '(') {
-            if (isPrevOperand) {
-                throw std::invalid_argument("operand before opening brace at index " + std::to_string(i));
+            else if (c == '(') {
+                if (isPrevOperand) {
+                    throw std::invalid_argument("operand before opening brace at index " + std::to_string(i));
+                }
+                lastOpenBraceIndex = i;
+                braces++;
+                st->push('(');
+                isUnary = true;
+                isPrevOpenBrace = true;
+                isPrevClosingBrace = false;
+                isPrevOperation = false;
+                isPrevOperand = false;
             }
-            lastOpenBraceIndex = i;
-            braces++;
-            st->push('(');
-            isUnary = true;
-            isPrevOpenBrace = true;
-            isPrevClosingBrace = false;
-            isPrevOperation = false;
-            isPrevOperand = false;
-        }
-        else if (c == ')') {
-            if (isPrevOpenBrace) {
-                throw std::invalid_argument("empty braces at index " + std::to_string(i+1));
-            }
-            if (isPrevOperation) {
-                throw std::invalid_argument("operation without operator at index " + std::to_string(i));
-            }
-            isPrevOpenBrace = false;
-            isPrevOperation = false;
-            isPrevOperand = false;
-            isPrevClosingBrace = true;
-            braces--;
-            if (braces < 0) {
-                throw std::invalid_argument("closing brace without opening at index " + std::to_string(i+1));
-            }
-            while (st->top() != '(') {
-                postfix_.push_back(std::string{st->top()});
+            else if (c == ')') {
+                if (isPrevOpenBrace) {
+                    throw std::invalid_argument("empty braces at index " + std::to_string(i + 1));
+                }
+                if (isPrevOperation) {
+                    throw std::invalid_argument("operation without operator at index " + std::to_string(i));
+                }
+                isPrevOpenBrace = false;
+                isPrevOperation = false;
+                isPrevOperand = false;
+                isPrevClosingBrace = true;
+                braces--;
+                if (braces < 0) {
+                    throw std::invalid_argument("closing brace without opening at index " + std::to_string(i + 1));
+                }
+                while (st->top() != '(') {
+                    postfix_.push_back(std::string{ st->top() });
+                    st->pop();
+                }
                 st->pop();
+                if (!st->empty() && st->top() == '#') {
+                    postfix_.push_back(std::string{ st->top() });
+                    st->pop();
+                }
+                isUnary = false;
             }
+            else {
+                if (isPrevOperation) {
+                    throw std::invalid_argument("two operations in a row at index " + std::to_string(i + 1));
+                }
+                if (isPrevOpenBrace && c != '-') {
+                    throw std::invalid_argument("operation after opening brace at index " + std::to_string(i + 1));
+                }
+                if (i == 0 && c != '-') {
+                    throw std::invalid_argument("binary operation at very begining at index " + std::to_string(i + 1));
+                }
+                if (i == s.length() - 1) {
+                    throw std::invalid_argument("binary operation at very ending at index " + std::to_string(i + 1));
+                }
+                isPrevOpenBrace = false;
+                isPrevClosingBrace = false;
+                isPrevOperand = false;
+                isPrevOperation = true;
+                char oper = c;
+                if (c == '-' && isUnary) {
+                    oper = '~';
+                }
+                while (!st->empty() && prec(oper) <= prec(st->top())) {
+                    postfix_.push_back(std::string{ st->top() });
+                    st->pop();
+                }
+                st->push(oper);
+                isUnary = true;
+            }
+        }
+
+        if (braces > 0) {
+            throw std::invalid_argument("opening brace without closing at index " + std::to_string(lastOpenBraceIndex + 1));
+        }
+
+        while (!st->empty()) {
+            postfix_.push_back(std::string{ st->top() });
             st->pop();
-            if (!st->empty() && st->top() == '#') {
-                postfix_.push_back(std::string{ st->top() });
-                st->pop();
-            }
-            isUnary = false;
-        }
-        else {
-            if (isPrevOperation) {
-                throw std::invalid_argument("two operations in a row at index " + std::to_string(i+1));
-            }
-            if (isPrevOpenBrace && c != '-') {
-                throw std::invalid_argument("operation after opening brace at index " + std::to_string(i+1));
-            }
-            if (i == 0 && c != '-') {
-                throw std::invalid_argument("binary operation at very begining at index " + std::to_string(i+1));
-            }
-            if (i == s.length() - 1) {
-                throw std::invalid_argument("binary operation at very ending at index " + std::to_string(i+1));
-            }
-            isPrevOpenBrace = false;
-            isPrevClosingBrace = false;
-            isPrevOperand = false;
-            isPrevOperation = true;
-            char oper = c;
-            if (c == '-' && isUnary) {
-                oper = '~';
-            }
-            while (!st->empty() && prec(oper) <= prec(st->top())) {
-                postfix_.push_back(std::string{st->top()});
-                st->pop();
-            }
-            st->push(oper);
-            isUnary = true;
         }
     }
-
-    if (braces > 0) {
-        throw std::invalid_argument("opening brace without closing at index " + std::to_string(lastOpenBraceIndex+1));
-    }
-
-    while (!st->empty()) {
-        postfix_.push_back(std::string{st->top()});
-        st->pop();
+    catch (...) {
+        delete st;
+        throw;
     }
 
     delete st;
@@ -172,7 +215,14 @@ double Postfix::do_operation(double num1, double num2, std::string& operation) {
     } else if (operation == "*") {
         return num1 * num2;
     } else if (operation == "/") {
-        return num1 / num2;
+        if (std::abs(num2) < 1e-12) {
+            throw std::runtime_error("Error: division by zero");
+        }
+        double result = num1 / num2;
+        if (!std::isfinite(result)) {
+            throw std::runtime_error("Error: infinite division result");
+        }
+        return result;
     } else if (operation == "~") {
         return -num1;
     } else if (operation == "#") {
@@ -201,8 +251,12 @@ Postfix::Postfix(std::string& infix, enum stack_type type) {
 
 std::string Postfix::Get() {
     std::string str_postfix;
-    for (auto x : postfix_) {
-        str_postfix += x;
+
+    for (int i = 0; i < postfix_.size(); ++i) {
+        str_postfix += postfix_[i];
+        if (i != postfix_.size() - 1) {
+            str_postfix += ' ';
+        }
     }
     return str_postfix;
 }
@@ -212,40 +266,70 @@ std::string Postfix::GetInfix() {
 }
 
 double Postfix::Calculate(std::unordered_map<std::string, int> operands) {
-    Stack<std::string>* order;
+    Stack<std::string>* order = nullptr;
     if (type_ == stack_type::array) {
         order = new StackArray<std::string>;
-    } else if (type_ == stack_type::list) {
+    }
+    else if (type_ == stack_type::list) {
         order = new StackList<std::string>;
     }
-
-    for (size_t i = 0; i < postfix_.size(); i++) {
-        if (!isOperation(postfix_[i])) {
-            double num;
-            if (operands.find(postfix_[i]) == operands.end()) {
-                num = std::stod(postfix_[i]);
-            }
-            else {
-                num = operands[postfix_[i]];
-            }
-            order->push(std::to_string(num));
-        }
-        else {
-            double a = std::stod(order->top());
-            order->pop();
-            if (postfix_[i] == "#" || postfix_[i] == "~") {
-                order->push(std::to_string(do_operation(a, a, postfix_[i])));
-                continue;
-            }
-            double b = std::stod(order->top());
-            order->pop();
-            order->push(std::to_string(do_operation(b, a, postfix_[i])));
-        }
+    else {
+        throw std::runtime_error("Error: unexpected type of stack");
     }
 
     double res = 0;
-    if (!order->empty()) 
-        res = std::stod(order->top());
+    try {
+        for (size_t i = 0; i < postfix_.size(); i++) {
+            if (!isOperation(postfix_[i])) {
+                double num;
+                auto it = operands.find(postfix_[i]);
+                if (it == operands.end()) {
+                    try {
+                        num = std::stod(postfix_[i]);
+                    }
+                    catch (...) {
+                        throw std::runtime_error("Error: unknown variable " + postfix_[i]);
+                    }
+                }
+                else {
+                    num = it->second;
+                }
+                order->push(std::to_string(num));
+            }
+            else {
+                if (order->empty()) {
+                    throw std::runtime_error("Error: not enough operands for operation");
+                }
+                double a = std::stod(order->top());
+                order->pop();
+                if (postfix_[i] == "#" || postfix_[i] == "~") {
+                    order->push(std::to_string(do_operation(a, a, postfix_[i])));
+                    continue;
+                }
+                if (order->empty()) {
+                    throw std::runtime_error("Error: not enough operands for operation");
+                }
+                double b = std::stod(order->top());
+                order->pop();
+                order->push(std::to_string(do_operation(b, a, postfix_[i])));
+            }
+        }
+
+        if (!order->empty())
+            res = std::stod(order->top());
+        else {
+            throw std::runtime_error("Calculation error: invalid expression");
+        }
+        order->pop();
+        if (!order->empty()) {
+            throw std::runtime_error("Calculation error: invalid expression");
+        }
+    }
+    catch (...) {
+        delete order;
+        throw;
+    }
+
     delete order;
-    return res; 
+    return res;
 }

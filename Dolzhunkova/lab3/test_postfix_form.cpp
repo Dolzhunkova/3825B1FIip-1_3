@@ -5,28 +5,28 @@ TEST(test_postfix_form, transform_add)
 {
     std::string infix = "A+B";
     auto postfix = Postfix(infix, stack_type::array);
-	EXPECT_EQ("AB+", postfix.Get());
+	EXPECT_EQ("A B +", postfix.Get());
 }
 
 TEST(test_postfix_form, transform_subtraction)
 {
     std::string infix = "A-B";
     auto postfix = Postfix(infix, stack_type::list);
-	EXPECT_EQ("AB-", postfix.Get());
+	EXPECT_EQ("A B -", postfix.Get());
 }
 
 TEST(test_postfix_form, transform_multiplication)
 {
     std::string infix = "A*B";
     auto postfix = Postfix(infix, stack_type::array);
-	EXPECT_EQ("AB*", postfix.Get());
+	EXPECT_EQ("A B *", postfix.Get());
 }
 
 TEST(test_postfix_form, transform_division)
 {
     std::string infix = "A/B";
     auto postfix = Postfix(infix, stack_type::list);
-	EXPECT_EQ("AB/", postfix.Get());
+	EXPECT_EQ("A B /", postfix.Get());
 }
 
 TEST(test_postfix_form, calculate_add)
@@ -157,7 +157,7 @@ TEST(test_postfix_form, calculate_operands_add_subtraction_multiplication_divisi
 TEST(test_postfix_form, transofrm_order1)
 {
     std::string infix    = "A*B-A/C";
-    std::string expected = "AB*AC/-";
+    std::string expected = "A B * A C / -";
 
     auto postfix = Postfix(infix, stack_type::list);
 
@@ -167,7 +167,7 @@ TEST(test_postfix_form, transofrm_order1)
 TEST(test_postfix_form, transofrm_order2)
 {
     std::string infix    = "A+B+C+D+E+F+G";
-    std::string expected = "AB+C+D+E+F+G+";
+    std::string expected = "A B + C + D + E + F + G +";
 
     auto postfix = Postfix(infix, stack_type::array);
 
@@ -177,7 +177,7 @@ TEST(test_postfix_form, transofrm_order2)
 TEST(test_postfix_form, transofrm_order3)
 {
     std::string infix    = "F-(A-((B+C))+D)";
-    std::string expected = "FABC+-D+-";
+    std::string expected = "F A B C + - D + -";
 
     auto postfix = Postfix(infix, stack_type::list);
 
@@ -187,7 +187,7 @@ TEST(test_postfix_form, transofrm_order3)
 TEST(test_postfix_form, transofrm_order4)
 {
     std::string infix    = "(A+A-C)*B/(B*C)";
-    std::string expected = "AA+C-B*BC*/";
+    std::string expected = "A A + C - B * B C * /";
 
     auto postfix = Postfix(infix, stack_type::array);
 
@@ -198,21 +198,21 @@ TEST(test_postfix_form, transform_sin)
 {
     std::string infix = "sin(A+B)*sin(C)";
     auto postfix = Postfix(infix, stack_type::array);
-    EXPECT_EQ("AB+#C#*", postfix.Get());
+    EXPECT_EQ("A B + # C # *", postfix.Get());
 }
 
 TEST(test_postfix_form, transform_complex1)
 {
     std::string infix = "sin(sin(-A+B)*sin(-C))";
     auto postfix = Postfix(infix, stack_type::array);
-    EXPECT_EQ("A~B+#C~#*#", postfix.Get());
+    EXPECT_EQ("A ~ B + # C ~ # * #", postfix.Get());
 }
 
 TEST(test_postfix_form, transform_complex2)
 {
     std::string infix = "sin(sin(1.57)*sin(-1.57))";
     auto postfix = Postfix(infix, stack_type::array);
-    EXPECT_EQ("1.57#1.57~#*#", postfix.Get());
+    EXPECT_EQ("1.57 # 1.57 ~ # * #", postfix.Get());
 }
 
 TEST(test_postfix_form, calculate_sin)
@@ -386,7 +386,7 @@ TEST(test_postfix_form, good_expression1)
 {
     std::string infix = "4/1.5*(sin(-1)-2)";
     auto postfix = Postfix(infix, stack_type::array);
-    EXPECT_EQ("41.5/1~#2-*", postfix.Get());
+    EXPECT_EQ("4 1.5 / 1 ~ # 2 - *", postfix.Get());
 }
 
 TEST(test_postfix_form, wrong_expression12)
