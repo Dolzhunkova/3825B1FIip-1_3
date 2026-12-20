@@ -62,7 +62,7 @@ TEST(test_postfix_form, calculate_operands_add)
     std::string infix = "A+B";
     auto postfix = Postfix(infix, stack_type::array);
 
-    std::unordered_map<std::string, int> operands = {
+    std::unordered_map<std::string, double> operands = {
         {"A", 1},
         {"B", 2},
     };
@@ -75,7 +75,7 @@ TEST(test_postfix_form, calculate_operands_subtraction)
     std::string infix = "A-B";
     auto postfix = Postfix(infix, stack_type::list);
 
-    std::unordered_map<std::string, int> operands = {
+    std::unordered_map<std::string, double> operands = {
         {"A", 2},
         {"B", 1},
     };
@@ -88,7 +88,7 @@ TEST(test_postfix_form, calculate_operands_multiplication)
     std::string infix = "A*B";
     auto postfix = Postfix(infix, stack_type::array);
 
-    std::unordered_map<std::string, int> operands = {
+    std::unordered_map<std::string, double> operands = {
         {"A", 4},
         {"B", 2},
     };
@@ -101,7 +101,7 @@ TEST(test_postfix_form, calculate_operands_division)
     std::string infix = "A/B";
     auto postfix = Postfix(infix, stack_type::list);
 
-    std::unordered_map<std::string, int> operands = {
+    std::unordered_map<std::string, double> operands = {
         {"A", 6},
         {"B", 2},
     };
@@ -114,7 +114,7 @@ TEST(test_postfix_form, calculate_operands_add_subtraction)
     std::string infix = "A+B-C";
     auto postfix = Postfix(infix, stack_type::array);
 
-    std::unordered_map<std::string, int> operands = {
+    std::unordered_map<std::string, double> operands = {
         {"A", 1},
         {"B", 2},
         {"C", 3},
@@ -128,7 +128,7 @@ TEST(test_postfix_form, calculate_operands_add_subtraction_multiplication)
     std::string infix = "(A+B)-C*D";
     auto postfix = Postfix(infix, stack_type::list);
 
-    std::unordered_map<std::string, int> operands = {
+    std::unordered_map<std::string, double> operands = {
         {"A", 2},
         {"B", 2},
         {"C", 2},
@@ -143,7 +143,7 @@ TEST(test_postfix_form, calculate_operands_add_subtraction_multiplication_divisi
     std::string infix = "(A+B-C)*D/X";
     auto postfix = Postfix(infix, stack_type::array);
 
-    std::unordered_map<std::string, int> operands = {
+    std::unordered_map<std::string, double> operands = {
         {"A", 2},
         {"B", 2},
         {"C", 2},
@@ -217,9 +217,9 @@ TEST(test_postfix_form, transform_complex2)
 
 TEST(test_postfix_form, calculate_sin)
 {
-    std::string infix = "sin(1.57)";
+    std::string infix = "sin(1.57079633)";
     auto postfix = Postfix(infix, stack_type::array);
-    EXPECT_EQ(1, postfix.Calculate());
+    EXPECT_DOUBLE_EQ(1, postfix.Calculate());
 }
 
 TEST(test_postfix_form, calculate_complex)
@@ -278,7 +278,7 @@ TEST(test_postfix_form, wrong_expression4)
             auto postfix = Postfix(infix, stack_type::array);
         }
          catch (const std::invalid_argument& e) {
-          EXPECT_STREQ("wrong sinus definition at index 5", e.what());
+          EXPECT_STREQ("operation without operator at index 6", e.what());
           throw;
         }
     }, std::invalid_argument);
@@ -292,7 +292,7 @@ TEST(test_postfix_form, wrong_expression5)
             auto postfix = Postfix(infix, stack_type::array);
         }
          catch (const std::invalid_argument& e) {
-          EXPECT_STREQ("operand after closing brace at index 12", e.what());
+          EXPECT_STREQ("operation expected at index 12", e.what());
           throw;
         }
     }, std::invalid_argument);
@@ -306,7 +306,7 @@ TEST(test_postfix_form, wrong_expression6)
             auto postfix = Postfix(infix, stack_type::array);
         }
          catch (const std::invalid_argument& e) {
-          EXPECT_STREQ("operand before opening brace at index 1", e.what());
+          EXPECT_STREQ("operand before opening brace at index 2", e.what());
           throw;
         }
     }, std::invalid_argument);
@@ -334,7 +334,7 @@ TEST(test_postfix_form, wrong_expression8)
             auto postfix = Postfix(infix, stack_type::array);
         }
          catch (const std::invalid_argument& e) {
-          EXPECT_STREQ("operation without operator at index 7", e.what());
+          EXPECT_STREQ("operation without operator at index 8", e.what());
           throw;
         }
     }, std::invalid_argument);
@@ -429,4 +429,60 @@ TEST(test_postfix_form, wrong_expression14)
           throw;
         }
     }, std::invalid_argument);
+}
+
+TEST(test_postfix_form, wrong_expression15)
+{
+    std::string infix = "(1)(1)";
+    EXPECT_THROW({
+        try {
+            auto postfix = Postfix(infix, stack_type::array);
+        }
+         catch (const std::invalid_argument& e) {
+          EXPECT_STREQ("operation expected at index 4", e.what());
+          throw;
+        }
+        }, std::invalid_argument);
+}
+
+TEST(test_postfix_form, wrong_expression16)
+{
+    std::string infix = "sin(1)sin(2)";
+    EXPECT_THROW({
+        try {
+            auto postfix = Postfix(infix, stack_type::array);
+        }
+         catch (const std::invalid_argument& e) {
+          EXPECT_STREQ("operation expected at index 7", e.what());
+          throw;
+        }
+        }, std::invalid_argument);
+}
+
+TEST(test_postfix_form, good_expression2)
+{
+    std::string infix = "1+2 ";
+    auto postfix = Postfix(infix, stack_type::array);
+    EXPECT_EQ(3, postfix.Calculate());
+}
+
+TEST(test_postfix_form, good_expression3)
+{
+    std::string infix = "1+sin (x)";
+    auto postfix = Postfix(infix, stack_type::array);
+    EXPECT_EQ("1 x # +", postfix.Get());
+}
+
+TEST(test_postfix_form, wrong_expression17)
+{
+    std::string infix = "1+sin x";
+    EXPECT_THROW({
+        try {
+            auto postfix = Postfix(infix, stack_type::array);
+        }
+         catch (const std::invalid_argument& e) {
+          EXPECT_STREQ("wrong sinus definition at index 7", e.what());
+          throw;
+        }
+        }, std::invalid_argument);
 }

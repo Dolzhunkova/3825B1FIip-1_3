@@ -20,6 +20,6 @@ public:
     Postfix(std::string& infix, enum stack_type type = stack_type::array);
     std::string Get();
     std::string GetInfix();
-    double Calculate(std::unordered_map<std::string, int> operands = {});
+    double Calculate(std::unordered_map<std::string, double> operands = {});
 };
 

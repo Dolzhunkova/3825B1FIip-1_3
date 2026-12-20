@@ -39,6 +39,8 @@ void Postfix::infixToPostfix(std::string s) {
         bool isPrevOpenBrace = false;
         bool isPrevClosingBrace = false;
         bool isPrevOperand = false;
+        bool isOperationExpexted = false;
+        bool isOpenBraceExpected = false;
         for (int i = 0; i < s.length(); i++) {
             char c = s[i];
             if (!isKnown(c)) {
@@ -49,6 +51,12 @@ void Postfix::infixToPostfix(std::string s) {
             }
 
             if (isOperand(c)) {
+                if (isOperationExpexted) {
+                    throw std::invalid_argument("operation expected at index " + std::to_string(i + 1));
+                }
+                if (isOpenBraceExpected) {
+                    throw std::invalid_argument("wrong sinus definition at index " + std::to_string(i + 1));
+                }
                 if (c == '.') {
                     throw std::invalid_argument("operand begins with dot at index " + std::to_string(i + 1));
                 }
@@ -59,7 +67,7 @@ void Postfix::infixToPostfix(std::string s) {
                     if (!isKnown(s[i])) {
                         throw std::invalid_argument("unknown symbol at index " + std::to_string(i + 1));
                     }
-                    if(c == ' ' || c == '\t') {
+                    if(s[i] == ' ' || s[i] == '\t') {
                         ++i;
                         break;
                     }
@@ -93,7 +101,9 @@ void Postfix::infixToPostfix(std::string s) {
                     isPrevOperand = false;
                     isPrevOpenBrace = false;
                     isPrevClosingBrace = false;
-                    if (i == s.length() - 1 || s[i + 1] != '(') {
+                    isOperationExpexted = false;
+                    isOpenBraceExpected = true;
+                    if (i == s.length() - 1) {
                         throw std::invalid_argument("wrong sinus definition at index " + std::to_string(i + 1));
                     }
                     continue;
@@ -105,12 +115,17 @@ void Postfix::infixToPostfix(std::string s) {
                 isPrevOpenBrace = false;
                 isPrevClosingBrace = false;
                 isPrevOperation = false;
+                isOperationExpexted = true;
+                isOpenBraceExpected = false;
                 postfix_.push_back(operand);
                 isUnary = false;
             }
             else if (c == '(') {
                 if (isPrevOperand) {
-                    throw std::invalid_argument("operand before opening brace at index " + std::to_string(i));
+                    throw std::invalid_argument("operand before opening brace at index " + std::to_string(i + 1));
+                }
+                if (isOperationExpexted) {
+                    throw std::invalid_argument("operation expected at index " + std::to_string(i + 1));
                 }
                 lastOpenBraceIndex = i;
                 braces++;
@@ -120,18 +135,24 @@ void Postfix::infixToPostfix(std::string s) {
                 isPrevClosingBrace = false;
                 isPrevOperation = false;
                 isPrevOperand = false;
+                isOperationExpexted = false;
+                isOpenBraceExpected = false;
             }
             else if (c == ')') {
                 if (isPrevOpenBrace) {
                     throw std::invalid_argument("empty braces at index " + std::to_string(i + 1));
                 }
                 if (isPrevOperation) {
-                    throw std::invalid_argument("operation without operator at index " + std::to_string(i));
+                    throw std::invalid_argument("operation without operator at index " + std::to_string(i + 1));
+                }
+                if (isOpenBraceExpected) {
+                    throw std::invalid_argument("wrong sinus defenition at index " + std::to_string(i + 1));
                 }
                 isPrevOpenBrace = false;
                 isPrevOperation = false;
                 isPrevOperand = false;
                 isPrevClosingBrace = true;
+                isOpenBraceExpected = false;
                 braces--;
                 if (braces < 0) {
                     throw std::invalid_argument("closing brace without opening at index " + std::to_string(i + 1));
@@ -154,6 +175,9 @@ void Postfix::infixToPostfix(std::string s) {
                 if (isPrevOpenBrace && c != '-') {
                     throw std::invalid_argument("operation after opening brace at index " + std::to_string(i + 1));
                 }
+                if (isOpenBraceExpected) {
+                    throw std::invalid_argument("wrong sinus defenition at index " + std::to_string(i + 1));
+                }
                 if (i == 0 && c != '-') {
                     throw std::invalid_argument("binary operation at very begining at index " + std::to_string(i + 1));
                 }
@@ -164,6 +188,8 @@ void Postfix::infixToPostfix(std::string s) {
                 isPrevClosingBrace = false;
                 isPrevOperand = false;
                 isPrevOperation = true;
+                isOperationExpexted = false;
+                isOpenBraceExpected = false;
                 char oper = c;
                 if (c == '-' && isUnary) {
                     oper = '~';
@@ -265,13 +291,13 @@ std::string Postfix::GetInfix() {
     return infix_;
 }
 
-double Postfix::Calculate(std::unordered_map<std::string, int> operands) {
-    Stack<std::string>* order = nullptr;
+double Postfix::Calculate(std::unordered_map<std::string, double> operands) {
+    Stack<double>* order = nullptr;
     if (type_ == stack_type::array) {
-        order = new StackArray<std::string>;
+        order = new StackArray<double>;
     }
     else if (type_ == stack_type::list) {
-        order = new StackList<std::string>;
+        order = new StackList<double>;
     }
     else {
         throw std::runtime_error("Error: unexpected type of stack");
@@ -288,35 +314,41 @@ double Postfix::Calculate(std::unordered_map<std::string, int> operands) {
                         num = std::stod(postfix_[i]);
                     }
                     catch (...) {
-                        throw std::runtime_error("Error: unknown variable " + postfix_[i]);
+                        double fromCns;
+                        std::cout << "Enter value for " << postfix_[i] << ": ";
+                        if (!(std::cin >> fromCns)) {
+                            throw std::invalid_argument("Invalid number entered for variable " + postfix_[i]);
+                        }
+                        num = fromCns;
+                        operands[postfix_[i]] = fromCns;
                     }
                 }
                 else {
                     num = it->second;
                 }
-                order->push(std::to_string(num));
+                order->push(num);
             }
             else {
                 if (order->empty()) {
                     throw std::runtime_error("Error: not enough operands for operation");
                 }
-                double a = std::stod(order->top());
+                double a = order->top();
                 order->pop();
                 if (postfix_[i] == "#" || postfix_[i] == "~") {
-                    order->push(std::to_string(do_operation(a, a, postfix_[i])));
+                    order->push(do_operation(a, a, postfix_[i]));
                     continue;
                 }
                 if (order->empty()) {
                     throw std::runtime_error("Error: not enough operands for operation");
                 }
-                double b = std::stod(order->top());
+                double b = order->top();
                 order->pop();
-                order->push(std::to_string(do_operation(b, a, postfix_[i])));
+                order->push(do_operation(b, a, postfix_[i]));
             }
         }
 
         if (!order->empty())
-            res = std::stod(order->top());
+            res = order->top();
         else {
             throw std::runtime_error("Calculation error: invalid expression");
         }
